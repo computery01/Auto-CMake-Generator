@@ -6,6 +6,8 @@ import questionary
 
 @dataclass
 class Dependency:
+    """
+    Represents a dependency for the CMake project."""
     name: str
     version: str
     git_url: str
@@ -13,6 +15,10 @@ class Dependency:
 
 @dataclass
 class ProjectSetup:
+    """
+    Represents the setup for a new CMake project.
+    """
+
     project_name: str
     project_version: str
     cmake_minimum_version: str
@@ -23,6 +29,9 @@ class ProjectSetup:
 
 
 class Validators:
+    """
+    Contains static methods for validating user input in the project setup wizard.
+    """
     NAME_PATTERN = r"[A-Za-z0-9_][A-Za-z0-9_.+-]*"
 
     @staticmethod
@@ -127,6 +136,10 @@ def cmake_bracket_argument(value: str) -> str:
 
 
 class CMakeListsTXTGenerator:
+    """
+    Generates a CMakeLists.txt file based on the project setup.
+    """
+
     def __init__(self, project_setup: ProjectSetup):
         self.project_setup = project_setup
         self.content = ""
@@ -144,16 +157,13 @@ class CMakeListsTXTGenerator:
         self.content += "set(CMAKE_EXPORT_COMPILE_COMMANDS ON)\n"
 
     def add_executable(self):
-        directory = self.project_setup.directory_path.replace("\\", "/").rstrip("/")
-        if not directory:
-            directory = "."
         source_patterns = [
-            f"{directory}/*{extension}"
+            f"${{CMAKE_CURRENT_SOURCE_DIR}}/*{extension}"
             for extension in (".c", ".C", ".cc", ".cpp", ".cxx", ".c++")
         ]
         self.content += "file(GLOB_RECURSE EXECUTABLE_SOURCES\n"
         self.content += "".join(
-            f"    {cmake_bracket_argument(pattern)}\n" for pattern in source_patterns
+            f'    "{pattern}"\n' for pattern in source_patterns
         )
         self.content += ")\n"
         self.content += (
@@ -205,7 +215,12 @@ class CMakeListsTXTGenerator:
         return self.content
 
 
+
 class App:
+    """
+    The main application class for the CMakeLists.txt generator.
+    """
+
     def project_setup_wizard(self):
         project_setup = ProjectSetup(
             project_name=questionary.text(
